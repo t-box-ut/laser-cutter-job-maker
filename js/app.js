@@ -2245,6 +2245,11 @@
     return btoa(bin);
   }
 
+  /** T-BOX Drive のフォルダへのリンク（設定されている時） */
+  function folderLink() {
+    const u = (window.LCONFIG || {}).DRIVE_FOLDER_URL;
+    return /^https:\/\//.test(u || '') ? ` <a href="${esc(u)}" target="_blank" rel="noopener">${esc(t('exp.openFolder'))}</a>` : '';
+  }
   /** T-BOX レーザーカッター用 Google Drive フォルダへアップロード（Google Apps Script 経由） */
   async function exportDrive() {
     const cfg = window.LCONFIG || {};
@@ -2278,11 +2283,14 @@
       } else if (j) {
         msg.textContent = t('exp.uploadFail', { msg: j.error || resp.status });
       } else {
-        msg.textContent = t('exp.uploadUnknown');
+        msg.innerHTML = esc(t('exp.uploadUnknown')) + folderLink();
       }
     } catch (err) {
       console.error(err);
-      msg.textContent = t('exp.uploadFail', { msg: err.message || err });
+      // 通信の失敗（Failed to fetch など）: Apps Script はファイルを保存してから結果を返すので、
+      // 結果の受け取りだけが止められた（広告・トラッキング防止の拡張機能、ネットワークの制限など）場合も、ファイルは届いていることがある
+      if (err && err.name === 'TypeError') msg.innerHTML = esc(t('exp.uploadNet', { msg: err.message || err })) + folderLink();
+      else msg.textContent = t('exp.uploadFail', { msg: err.message || err });
     } finally {
       btns.forEach(b => b.disabled = false);
     }

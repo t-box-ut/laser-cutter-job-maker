@@ -214,6 +214,8 @@
     'exp.notConfigured': ['アップロード先がまだ設定されていません（管理者: README の「T-BOX Drive へのアップロード」の手順で設定してください）。', 'The upload destination is not configured yet (admin: see "Upload to T-BOX Drive" in the README).'],
     'exp.tooLarge': ['ファイルが大きすぎます（{mb} MB）。PC に保存して手動でアップロードしてください。', 'The file is too large ({mb} MB). Save it to your PC and upload it manually.'],
     'exp.viewFile': ['Drive で開く', 'Open in Drive'],
+    'exp.openFolder': ['T-BOX Drive のフォルダを開く', 'Open the T-BOX Drive folder'],
+    'exp.uploadNet': ['送信の結果を受け取れませんでした（{msg}）。ファイルは届いていることがあるので、まず Drive のフォルダを確認し、無ければもう一度お試しください。何度も続く時は、広告・トラッキング防止の拡張機能を止めるか、別のブラウザ・ネットワークで試すか、「PC に保存」をお使いください。', 'Could not receive the upload result ({msg}). The file may have arrived anyway: check the Drive folder first, and try again only if it is not there. If this keeps happening, turn off ad/tracking blockers, try another browser or network, or use “Save to PC”.'],
 
     // ---- プレビュー・レイヤー ----
     'prev.h': ['プレビュー', 'Preview'],
