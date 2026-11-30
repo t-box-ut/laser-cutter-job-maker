@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>レーザーカッター加工データ作成</title>
+<link rel="stylesheet" href="css/style.css?v=20261130a">
+<script>
+  // 表示テーマ（自動 / ライト / ダーク）を描画前に反映
+  try { var th = localStorage.getItem('uls-estimator-theme'); if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th; } catch (e) {}
+</script>
+</head>
+<body>
+<!-- アイコン（SVG シンボル。CNC 加工データ作成アプリと同じ絵柄） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4 3v5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-fit-parts" viewBox="0 0 24 24"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-fit-bed" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/><rect x="5" y="9" width="10" height="8" fill="currentColor" opacity=".3"/></symbol>
+    <symbol id="i-bulb-on" viewBox="0 0 24 24"><g stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5.5a4.8 4.8 0 0 0-2.9 8.6c.6.5.9 1.1.9 1.8v.6h4v-.6c0-.7.3-1.3.9-1.8A4.8 4.8 0 0 0 12 5.5z" fill="#fff"/><path d="M10.3 19h3.4M10.9 21.3h2.2" fill="none"/></g></symbol>
+    <symbol id="i-bulb-off" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5.5a4.8 4.8 0 0 0-2.9 8.6c.6.5.9 1.1.9 1.8v.6h4v-.6c0-.7.3-1.3.9-1.8A4.8 4.8 0 0 0 12 5.5z"/><path d="M10.3 19h3.4M10.9 21.3h2.2"/></g></symbol>
+    <symbol id="i-emf" viewBox="0 0 24 24"><path d="M5 2h10l4 4v16H5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M15 2v4h4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M12 9v8M8.5 13.5L12 17l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.5 4.5 0 0 0 7 18z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 16v-5.5M9.6 12.8L12 10.4l2.4 2.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-zoom-win" viewBox="0 0 24 24"><rect x="3" y="3" width="13" height="10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.5 2"/><circle cx="15.5" cy="15.5" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M18.6 18.6L22 22" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-importfile" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3H6v18h12V8z"/><path d="M13 3v5h5"/><path d="M12 11v7M8.5 14.5h7"/></g></symbol>
+    <symbol id="i-job" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></g></symbol>
+    <symbol id="i-nest" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="2.5" y="2.5" width="19" height="19" stroke-dasharray="3 2"/><rect x="5" y="5" width="7" height="9"/><path d="M14 5h5v5h-5z"/><circle cx="16.5" cy="15.5" r="3"/><path d="M5 16.5h7v2.5H5z"/></g></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 3h13l3 3v15H4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 3v5h8V3M8 21v-7h8v7" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7H4V2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 7c2-3 5-4.5 8.5-4 5 .7 8 5 7.4 9.6-.6 4.7-4.8 7.8-9.4 7.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 8h16M4 13h16M10 3v18" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="i-reload" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M20 3v5h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">T-BOX</span>
+    <span class="brand-sep" aria-hidden="true"></span>
+    <h1 data-i18n="app.title">レーザーカッター加工データ作成</h1>
+  </div>
+  <div class="top-right">
+    <div class="theme-switch" role="radiogroup" data-i18n-aria="theme.aria" aria-label="表示">
+      <button type="button" data-theme-opt="auto" class="theme" data-i18n-title="theme.auto" data-i18n-aria="theme.auto" title="自動">◐</button>
+      <button type="button" data-theme-opt="light" class="theme" data-i18n-title="theme.light" data-i18n-aria="theme.light" title="ライト">☀</button>
+      <button type="button" data-theme-opt="dark" class="theme" data-i18n-title="theme.dark" data-i18n-aria="theme.dark" title="ダーク">☾</button>
+    </div>
+    <div class="lang-switch" role="radiogroup" aria-label="Language">
+      <button type="button" data-lang="ja" class="lang">日本語</button>
+      <button type="button" data-lang="en" class="lang">English</button>
+    </div>
+    <a id="helpLink" class="help-btn" href="help.html" target="_blank" rel="noopener" data-i18n-title="help.tip">Help</a>
+    <div class="machine-switch" role="radiogroup" data-i18n-aria="machine.aria" aria-label="機種">
+      <button type="button" data-machine="VLS6.60" class="seg">KODAMA<span>VLS6.75 · 813×457 mm</span></button>
+      <button type="button" data-machine="VLS2.30" class="seg">UROCO<span>VLS2.30 · 406×305 mm</span></button>
+    </div>
+  </div>
+</header>
+
+<div class="workspace" id="workspace">
+  <!-- ===== 左: ファイル ===== -->
+  <aside class="panel panel-left" aria-labelledby="paneFile">
+    <div class="pane-title"><span id="paneFile" data-i18n="pane.file">ファイル</span><button type="button" class="pane-toggle" data-pane="left" aria-expanded="true"><svg viewBox="0 0 16 16"><path d="M8 3.5L3.5 8 8 12.5M12.5 3.5L8 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+
+    <section class="sec">
+      <div class="iconrow">
+        <label class="ibtn" data-i18n-title="file.openTip" title="ファイルを開く">
+          <svg><use href="#i-open"/></svg><input id="file" type="file" accept=".tblc,.ai,.dxf,.dwg,.3dm,.pdf,.jpg,.jpeg,.png" hidden>
+        </label>
+        <label class="ibtn" data-i18n-title="imp.tip" title="インポート">
+          <svg><use href="#i-importfile"/></svg><input id="importFile" type="file" accept=".ai,.dxf,.dwg,.3dm,.pdf,.jpg,.jpeg,.png" multiple hidden>
+        </label>
+        <span class="vsep"></span>
+        <button type="button" class="ibtn" id="saveProject" data-i18n-title="proj.saveTip"><svg><use href="#i-save"/></svg></button>
+        <span class="vsep"></span>
+        <button type="button" class="ibtn" id="jobBtn" data-i18n-title="job.tip"><svg><use href="#i-job"/></svg></button>
+      </div>
+      <div id="fileInfo" class="fileinfo" hidden></div>
+      <div class="formcol">
+        <label id="unitWrap" hidden><span data-i18n="file.dxfUnits">DXF / DWG の単位</span>
+          <select id="dxfUnits">
+            <option value="auto" data-i18n="file.unitsAuto">自動（ファイルの設定）</option>
+            <option value="mm">mm</option>
+            <option value="cm">cm</option>
+            <option value="m">m</option>
+            <option value="inch">inch</option>
+          </select>
+        </label>
+        <label id="pageWrap" hidden><span data-i18n="file.artboard">アートボード</span>
+          <select id="aiPage"></select>
+        </label>
+      </div>
+    </section>
+
+    <section class="sec" id="colorSec" hidden>
+      <h3 class="sec-h has-tip" data-i18n="file.colorsHead" data-i18n-title="file.colorsTip">ファイル内の色 → ULS の色</h3>
+      <div id="fileColors" class="filecolors"></div>
+    </section>
+
+    <section class="sec" id="imgSec" hidden>
+      <h3 class="sec-h has-tip" data-i18n="img.head" data-i18n-title="img.tip">画像</h3>
+      <div id="imgList" class="img-list"></div>
+    </section>
+
+    <section class="sec">
+      <div class="list-head">
+        <h3 class="sec-h has-tip" data-i18n="layer.h" data-i18n-title="layer.hint">レイヤー</h3>
+        <span id="layerSummary" class="muted small-note"></span>
+      </div>
+      <div id="layerList" class="layer-list"></div>
+    </section>
+
+    <section class="sec" id="nestSec" hidden>
+      <div class="list-head">
+        <h3 class="sec-h" data-i18n="nest.h">ネスティング</h3>
+        <button type="button" class="ibtn xs" id="nestClose" data-i18n-title="btn.close"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="formcol">
+        <label class="check" data-i18n-title="nest.rotTip"><input type="checkbox" id="nestRot"> <span data-i18n="nest.rot">回転を許可</span></label>
+        <label class="mini" data-i18n-title="nest.gapTip"><span data-i18n="nest.gap">間隔</span><input id="nestGap" type="number" min="0" max="50" step="0.5"><span>mm</span></label>
+        <button type="button" id="nestBtn" class="save-main nest-run" data-i18n-title="nest.tip"><svg><use href="#i-nest"/></svg> <span data-i18n="nest.run">ネスティング実行</span></button>
+      </div>
+    </section>
+
+  </aside>
+
+  <!-- ===== 中央: プレビュー ===== -->
+  <main class="center">
+    <div class="viewbar">
+      <div class="viewtabs" role="tablist">
+        <button type="button" class="viewtab on" role="tab" aria-selected="true" data-i18n="prev.h">プレビュー</button>
+      </div>
+      <div class="viewtools">
+        <button type="button" class="ibtn sm" data-fit="parts" data-i18n-title="prev.fitParts"><svg><use href="#i-fit-parts"/></svg></button>
+        <button type="button" class="ibtn sm" data-fit="bed" data-i18n-title="prev.fitBed"><svg><use href="#i-fit-bed"/></svg></button>
+        <button type="button" class="ibtn sm" id="zoomWinBtn" data-i18n-title="nav.zoomWin"><svg><use href="#i-zoom-win"/></svg></button>
+        <span class="vsep"></span>
+        <button type="button" class="ibtn sm" id="nestTool" data-i18n-title="nest.toolTip" aria-pressed="false"><svg><use href="#i-nest"/></svg></button>
+      </div>
+      <div class="viewtools viewtools-common">
+        <label class="check"><input type="checkbox" id="showMoves"> <span data-i18n="job.moves">移動経路</span></label>
+      </div>
+    </div>
+    <div class="canvas-area" id="canvasArea">
+      <canvas id="preview" tabindex="0"></canvas>
+      <div id="prevLegend" class="prev-legend"></div>
+      <form id="gbInput" class="gb-input" hidden autocomplete="off">
+        <b id="gbAxis">X</b><span id="gbVerb">移動</span>
+        <input id="gbValue" type="number" step="any" required>
+        <span id="gbUnit">mm</span>
+        <button type="submit" class="ghost small">OK</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- ===== 右: 加工設定 ===== -->
+  <aside class="panel panel-right" aria-labelledby="paneJob">
+    <div class="pane-title"><button type="button" class="pane-toggle" data-pane="right" aria-expanded="true"><svg viewBox="0 0 16 16"><path d="M8 3.5l4.5 4.5L8 12.5M3.5 3.5L8 8l-4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span id="paneJob" data-i18n="pane.job">加工設定</span><span id="miniTime" class="mini-time"></span></div>
+
+    <section class="sec">
+      <h3 class="sec-h" data-i18n="stock.h">素材設定</h3>
+      <div class="stock-sum">
+        <button type="button" class="setup-btn" id="openStock" data-i18n="stock.btn">設定</button>
+        <div id="stockSummary" class="stock-text"></div>
+      </div>
+    </section>
+
+    <section class="sec">
+      <div class="list-head">
+        <h3 class="sec-h has-tip" data-i18n="pens.h" data-i18n-title="pens.hint">カラーテーブル</h3>
+        <span class="list-arrows">
+          <a id="sheetLink" class="ibtn xs" target="_blank" rel="noopener" data-i18n-title="mat.openSheet"><svg><use href="#i-sheet"/></svg></a>
+          <button type="button" id="reloadMat" class="ibtn xs" data-i18n-title="mat.reload"><svg><use href="#i-reload"/></svg></button>
+          <button type="button" id="resetPens" class="ibtn xs" data-i18n-title="save.resetPens"><svg><use href="#i-reset"/></svg></button>
+        </span>
+      </div>
+      <div class="pen-head" aria-hidden="true">
+        <span data-i18n="pens.order" data-i18n-title="pens.dragTip">加工順</span><span data-i18n="pens.mode">モード</span><span>Power</span><span>Speed</span><span>PPI</span><span data-i18n="pens.passes" data-i18n-title="pens.passesTip">回数</span>
+      </div>
+      <div id="penRows" class="pen-list"></div>
+      <p id="matStatus" class="small-note warn-note"></p>
+    </section>
+
+    <!-- 見積時間と書き出しボタンは右パネルの下に常に表示（スクロールしても隠れない） -->
+    <section class="sec result">
+      <h3 class="sec-h"><span data-i18n="res.label">見積加工時間</span> <span id="machineLabel" class="muted"></span></h3>
+      <div class="result-row">
+        <div id="totalTime" class="big">--:--</div>
+        <div id="totalNote" class="muted small-note"></div>
+      </div>
+      <div id="breakBar" class="breakbar" aria-hidden="true"></div>
+      <div id="breakLegend" class="legend"></div>
+      <!-- 内訳（普段は閉じておき、クリックで展開） -->
+      <details class="breakdown" id="breakdown">
+        <summary data-i18n="res.breakdown">内訳</summary>
+        <div class="breakdown-body">
+          <div class="table-wrap">
+            <table class="summary">
+              <thead><tr><th data-i18n="res.thColor">色</th><th data-i18n="res.thProc">処理</th><th data-i18n="res.thSpeed">速度</th><th data-i18n="res.thAmount">加工量</th><th data-i18n="res.thTime">時間</th></tr></thead>
+              <tbody id="summaryRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+      <ul id="warnings" class="warnings"></ul>
+      <div class="export">
+        <h3 class="sec-h" data-i18n="exp.heading">UCP 用 EMF の書き出し</h3>
+        <div class="save-btns">
+          <button type="button" id="exportLocal" class="save-main" data-i18n-title="exp.localTip"><svg><use href="#i-emf"/></svg> <span data-i18n="exp.local">PC に保存</span></button>
+          <button type="button" id="exportDrive" class="save-main" data-i18n-title="exp.driveTip"><svg><use href="#i-cloud"/></svg> <span data-i18n="exp.drive">T-BOX Drive にアップロード</span></button>
+        </div>
+        <label class="export-name"><span data-i18n="exp.nameLabel">名前（任意）</span>
+          <input id="uploaderName" type="text" maxlength="40" data-i18n-placeholder="exp.namePh" placeholder="例: hirano">
+        </label>
+        <p id="exportMsg" class="export-msg muted"></p>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<footer class="statusbar">
+  <span id="status" data-i18n="status.ready">レディ</span>
+  <span id="bboxInfo" class="muted"></span>
+  <span id="shapeInfo" class="shape-info" data-i18n-title="shape.hint"></span>
+  <span id="navHint" class="muted nav-hint" data-i18n="nav.hint" hidden>右ドラッグ: 移動 ／ ホイール: ズーム</span>
+  <span id="cursorPos" class="cursor-pos"></span>
+  <button type="button" id="aboutBtn" class="about-btn" data-i18n-title="about.tip"></button>
+</footer>
+
+<!-- ===== ダイアログ: このアプリについて ===== -->
+<dialog id="dlgAbout" class="dlg">
+  <div class="dlg-head"><h2 data-i18n="about.h">このアプリについて</h2><button type="button" class="dlg-x" data-close aria-label="close">×</button></div>
+  <div class="dlg-body about" id="aboutBody"></div>
+  <div class="dlg-foot"><button type="button" data-close data-i18n="btn.close">閉じる</button></div>
+</dialog>
+
+<!-- ===== ダイアログ: 素材設定 ===== -->
+<dialog id="dlgStock" class="dlg">
+  <div class="dlg-head"><h2 data-i18n="stock.h">素材設定</h2><button type="button" class="dlg-x" data-close aria-label="close">×</button></div>
+  <div class="dlg-body">
+    <div class="grid2">
+      <label><span data-i18n="stock.w">幅 X (mm)</span><input id="stockW" type="number" min="1" step="1" inputmode="decimal"></label>
+      <label><span data-i18n="stock.hh">奥行き Y (mm)</span><input id="stockH" type="number" min="1" step="1" inputmode="decimal"></label>
+    </div>
+  </div>
+  <div class="dlg-foot"><button type="button" id="stockClear" class="ghost" data-i18n="stock.clear">クリア</button><button type="button" data-close data-i18n="btn.close">閉じる</button></div>
+</dialog>
+
+<!-- ===== ダイアログ: ジョブ設定 ===== -->
+<dialog id="dlgJob" class="dlg">
+  <div class="dlg-head"><h2 data-i18n="job.h">ジョブ設定</h2><button type="button" class="dlg-x" data-close aria-label="close">×</button></div>
+  <div class="dlg-body">
+      <div class="formcol">
+        <label><span data-i18n="job.density">Image Density（ラスター密度）</span>
+          <select id="imageDensity">
+            <option value="1">1 (83 LPI)</option>
+            <option value="2">2 (200 LPI)</option>
+            <option value="3">3 (250 LPI)</option>
+            <option value="4">4 (333 LPI)</option>
+            <option value="5" selected data-i18n="job.densityDefault">5（500 LPI）既定</option>
+            <option value="6">6 (1000 LPI)</option>
+            <option value="7">7 (2000 LPI)</option>
+          </select>
+        </label>
+        <label>Vector Performance
+          <select id="vperf">
+            <option value="quality" data-i18n="job.vpQ">Quality（品質）</option>
+            <option value="standard" selected data-i18n="job.vpS">Standard（標準）</option>
+            <option value="throughput" data-i18n="job.vpT">Throughput（速度）</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="vopt" checked> <span data-i18n="job.vopt">Vector Optimization（パス順の最適化）</span></label>
+      </div>
+  </div>
+  <div class="dlg-foot"><button type="button" data-close data-i18n="btn.close">閉じる</button></div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="js/config.js?v=20261130a"></script>
+<script src="js/i18n.js?v=20261130a"></script>
+<script src="js/geom.js?v=20261130a"></script>
+<script src="js/estimator.js?v=20261130a"></script>
+<script src="js/dxf.js?v=20261130a"></script>
+<script src="js/ai.js?v=20261130a"></script>
+<script src="js/rhino.js?v=20261130a"></script>
+<script src="js/dwg.js?v=20261130a"></script>
+<script src="js/image.js?v=20261130a"></script>
+<script src="js/emf.js?v=20261130a"></script>
+<script src="js/materials-data.js?v=20261130a"></script>
+<script src="js/materials.js?v=20261130a"></script>
+<script src="js/app.js?v=20261130a"></script>
+</body>
+</html>

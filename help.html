@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help — レーザーカッター加工データ作成</title>
+<link rel="stylesheet" href="css/style.css?v=20261130a">
+<script>
+  // 表示テーマ・言語（アプリから ?lang=ja|en&theme=light|dark|auto で渡す。なければブラウザに保存した設定）
+  (function () {
+    var q = new URLSearchParams(location.search), th = q.get('theme'), lg = q.get('lang');
+    try { if (!th) th = localStorage.getItem('uls-estimator-theme'); if (!lg) lg = localStorage.getItem('uls-estimator-lang'); } catch (e) {}
+    if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th;
+    document.documentElement.lang = lg === 'en' ? 'en' : 'ja';
+  })();
+</script>
+<style>
+  /* アプリの画面用の固定レイアウトを、読み物用に戻す */
+  html, body { height: auto; }
+  body { display: block; overflow: auto; height: auto; }
+  .topbar { position: sticky; top: 0; z-index: 5; }
+  .doc { font-family: var(--sans); max-width: 920px; margin: 0 auto; padding: 24px 24px 64px; color: var(--ink); line-height: 1.75; font-size: 14.5px; }
+  .doc h2 { font-size: 20px; margin: 34px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); color: var(--heading); }
+  .doc h2:first-of-type { margin-top: 8px; }
+  .doc h3 { font-size: 15.5px; margin: 20px 0 6px; color: var(--heading); }
+  .doc p { margin: 6px 0; }
+  .doc ul, .doc ol { margin: 6px 0; padding-left: 1.4em; }
+  .doc li { margin: 3px 0; }
+  .doc kbd { font-family: Consolas, "Courier New", monospace; font-size: 12.5px; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 3px; background: var(--card); color: var(--heading); white-space: nowrap; }
+  .doc table { border-collapse: collapse; width: 100%; margin: 8px 0 4px; }
+  .doc th, .doc td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; font-size: 13.5px; }
+  .doc th { color: var(--muted); font-weight: 700; white-space: nowrap; border-bottom: 1px solid var(--rule); }
+  .doc td:first-child { white-space: nowrap; }
+  .doc .note { background: var(--warn-bg); color: var(--warn-ink); border-left: 3px solid var(--wood); padding: 8px 12px; margin: 10px 0; font-size: 13.5px; }
+  .toc { background: var(--card); border: 1px solid var(--line); padding: 12px 18px; margin: 6px 0 10px; }
+  .toc ol { columns: 2; column-gap: 32px; margin: 0; }
+  .doc .toc li { margin: 0 0 4px; break-inside: avoid; }
+  .toc a { color: var(--link); text-decoration: none; }
+  .toc a:hover { text-decoration: underline; }
+  .doc a { color: var(--link); }
+  .ic { display: inline-block; width: 18px; height: 18px; vertical-align: -4px; color: var(--heading); }
+  article[hidden] { display: none; }
+  .help-badge { color: #fff; font-size: 14px; opacity: .85; font-family: var(--serif); }
+  /* スクリーンショット */
+  .shot { position: relative; margin: 12px 0 6px; border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0, 0, 40, .10); }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot .pin { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%; background: #e0242c; color: #fff; font: 700 14px/26px var(--sans); text-align: center; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, .35); }
+  .crop { position: relative; overflow: hidden; width: calc(var(--w) * var(--z, 1) * 1px); max-width: 100%; aspect-ratio: var(--w) / var(--h); margin: 10px 0 4px; border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0, 0, 40, .10); }
+  .crop img { position: absolute; width: calc(1440 / var(--w) * 100%); left: calc(var(--x) / var(--w) * -100%); top: calc(var(--y) / var(--h) * -100%); max-width: none; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: var(--muted); margin: 2px 0 14px; }
+  .pins { list-style: none; padding: 0 !important; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 24px; }
+  .pins li { display: flex; gap: 8px; align-items: baseline; }
+  .pins b.n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #e0242c; color: #fff; font-size: 12.5px; line-height: 22px; text-align: center; }
+  .steps { counter-reset: s; list-style: none; padding: 0 !important; }
+  .steps > li { counter-increment: s; position: relative; padding-left: 40px; margin: 10px 0; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 28px; height: 28px; border-radius: 50%; background: var(--btn-bg); color: var(--btn-ink); font-weight: 700; text-align: center; line-height: 28px; }
+  .tip { background: var(--accent-soft); border-left: 3px solid var(--accent); padding: 8px 12px; margin: 10px 0; font-size: 13.5px; }
+  /* スクリーンショット */
+  .shot { position: relative; margin: 12px 0 6px; border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0, 0, 40, .10); }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot .pin { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%; background: #e0242c; color: #fff; font: 700 14px/26px var(--sans); text-align: center; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, .35); }
+  .crop { position: relative; overflow: hidden; width: calc(var(--w) * var(--z, 1) * 1px); max-width: 100%; aspect-ratio: var(--w) / var(--h); margin: 10px 0 4px; border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0, 0, 40, .10); }
+  .crop img { position: absolute; width: calc(1440 / var(--w) * 100%); left: calc(var(--x) / var(--w) * -100%); top: calc(var(--y) / var(--h) * -100%); max-width: none; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: var(--muted); margin: 2px 0 14px; }
+  .pins { list-style: none; padding: 0 !important; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 24px; }
+  .pins li { display: flex; gap: 8px; align-items: baseline; }
+  .pins b.n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #e0242c; color: #fff; font-size: 12.5px; line-height: 22px; text-align: center; }
+  .steps { counter-reset: s; list-style: none; padding: 0 !important; }
+  .steps > li { counter-increment: s; position: relative; padding-left: 40px; margin: 10px 0; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 28px; height: 28px; border-radius: 50%; background: var(--btn-bg); color: var(--btn-ink); font-weight: 700; text-align: center; line-height: 28px; }
+  .tip { background: var(--accent-soft); border-left: 3px solid var(--accent); padding: 8px 12px; margin: 10px 0; font-size: 13.5px; }
+  /* スクリーンショット */
+  .shot { position: relative; margin: 12px 0 6px; border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0, 0, 40, .10); }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot .pin { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%; background: #e0242c; color: #fff; font: 700 14px/26px var(--sans); text-align: center; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, .35); }
+  .crop { position: relative; overflow: hidden; width: calc(var(--w) * var(--z, 1) * 1px); max-width: 100%; aspect-ratio: var(--w) / var(--h); margin: 10px 0 4px; border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0, 0, 40, .10); }
+  .crop img { position: absolute; width: calc(1440 / var(--w) * 100%); left: calc(var(--x) / var(--w) * -100%); top: calc(var(--y) / var(--h) * -100%); max-width: none; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: var(--muted); margin: 2px 0 14px; }
+  .pins { list-style: none; padding: 0 !important; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 24px; }
+  .pins li { display: flex; gap: 8px; align-items: baseline; }
+  .pins b.n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #e0242c; color: #fff; font-size: 12.5px; line-height: 22px; text-align: center; }
+  .steps { counter-reset: s; list-style: none; padding: 0 !important; }
+  .steps > li { counter-increment: s; position: relative; padding-left: 40px; margin: 10px 0; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 28px; height: 28px; border-radius: 50%; background: var(--btn-bg); color: var(--btn-ink); font-weight: 700; text-align: center; line-height: 28px; }
+  .tip { background: var(--accent-soft); border-left: 3px solid var(--accent); padding: 8px 12px; margin: 10px 0; font-size: 13.5px; }
+  /* スクリーンショット */
+  .shot { position: relative; margin: 12px 0 6px; border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0, 0, 40, .10); }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot .pin { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%; background: #e0242c; color: #fff; font: 700 14px/26px var(--sans); text-align: center; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, .35); }
+  .crop { position: relative; overflow: hidden; width: calc(var(--w) * var(--z, 1) * 1px); max-width: 100%; aspect-ratio: var(--w) / var(--h); margin: 10px 0 4px; border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0, 0, 40, .10); }
+  .crop img { position: absolute; width: calc(1440 / var(--w) * 100%); left: calc(var(--x) / var(--w) * -100%); top: calc(var(--y) / var(--h) * -100%); max-width: none; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: var(--muted); margin: 2px 0 14px; }
+  .pins { list-style: none; padding: 0 !important; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 24px; }
+  .pins li { display: flex; gap: 8px; align-items: baseline; }
+  .pins b.n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #e0242c; color: #fff; font-size: 12.5px; line-height: 22px; text-align: center; }
+  .steps { counter-reset: s; list-style: none; padding: 0 !important; }
+  .steps > li { counter-increment: s; position: relative; padding-left: 40px; margin: 10px 0; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 28px; height: 28px; border-radius: 50%; background: var(--btn-bg); color: var(--btn-ink); font-weight: 700; text-align: center; line-height: 28px; }
+  .tip { background: var(--accent-soft); border-left: 3px solid var(--accent); padding: 8px 12px; margin: 10px 0; font-size: 13.5px; }
+  /* スクリーンショット */
+  .shot { position: relative; margin: 12px 0 6px; border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0, 0, 40, .10); }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot .pin { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%; background: #e0242c; color: #fff; font: 700 14px/26px var(--sans); text-align: center; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, .35); }
+  .crop { position: relative; overflow: hidden; width: calc(var(--w) * var(--z, 1) * 1px); max-width: 100%; aspect-ratio: var(--w) / var(--h); margin: 10px 0 4px; border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0, 0, 40, .10); }
+  .crop img { position: absolute; width: calc(1440 / var(--w) * 100%); left: calc(var(--x) / var(--w) * -100%); top: calc(var(--y) / var(--h) * -100%); max-width: none; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: var(--muted); margin: 2px 0 14px; }
+  .pins { list-style: none; padding: 0 !important; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 24px; }
+  .pins li { display: flex; gap: 8px; align-items: baseline; }
+  .pins b.n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #e0242c; color: #fff; font-size: 12.5px; line-height: 22px; text-align: center; }
+  .steps { counter-reset: s; list-style: none; padding: 0 !important; }
+  .steps > li { counter-increment: s; position: relative; padding-left: 40px; margin: 10px 0; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 28px; height: 28px; border-radius: 50%; background: var(--btn-bg); color: var(--btn-ink); font-weight: 700; text-align: center; line-height: 28px; }
+  .tip { background: var(--accent-soft); border-left: 3px solid var(--accent); padding: 8px 12px; margin: 10px 0; font-size: 13.5px; }
+  /* スクリーンショット */
+  .shot { position: relative; margin: 12px 0 6px; border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0, 0, 40, .10); }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot .pin { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%; background: #e0242c; color: #fff; font: 700 14px/26px var(--sans); text-align: center; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, .35); }
+  .crop { position: relative; overflow: hidden; width: calc(var(--w) * var(--z, 1) * 1px); max-width: 100%; aspect-ratio: var(--w) / var(--h); margin: 10px 0 4px; border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0, 0, 40, .10); }
+  .crop img { position: absolute; width: calc(1440 / var(--w) * 100%); left: calc(var(--x) / var(--w) * -100%); top: calc(var(--y) / var(--h) * -100%); max-width: none; }
+  figure { margin: 0; }
+  figcaption { font-size: 12.5px; color: var(--muted); margin: 2px 0 14px; }
+  .pins { list-style: none; padding: 0 !important; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 24px; }
+  .pins li { display: flex; gap: 8px; align-items: baseline; }
+  .pins b.n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: #e0242c; color: #fff; font-size: 12.5px; line-height: 22px; text-align: center; }
+  .steps { counter-reset: s; list-style: none; padding: 0 !important; }
+  .steps > li { counter-increment: s; position: relative; padding-left: 40px; margin: 10px 0; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: 1px; width: 28px; height: 28px; border-radius: 50%; background: var(--btn-bg); color: var(--btn-ink); font-weight: 700; text-align: center; line-height: 28px; }
+  .tip { background: var(--accent-soft); border-left: 3px solid var(--accent); padding: 8px 12px; margin: 10px 0; font-size: 13.5px; }
+  @media (max-width: 640px) { .pins { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) { .pins { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) { .pins { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) { .pins { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) { .pins { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) { .pins { grid-template-columns: 1fr; } }
+  @media (max-width: 640px) { .toc ol { columns: 1; } .doc { padding: 16px; } .doc td:first-child { white-space: normal; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 6h6l2 2h10v11H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-importfile" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3H6v18h12V8z"/><path d="M13 3v5h5"/><path d="M12 11v7M8.5 14.5h7"/></g></symbol>
+    <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-import" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 17v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-job" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></g></symbol>
+    <symbol id="i-fit-parts" viewBox="0 0 24 24"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+    <symbol id="i-fit-bed" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/><rect x="5" y="9" width="10" height="8" fill="currentColor" opacity=".3"/></symbol>
+    <symbol id="i-zoom-win" viewBox="0 0 24 24"><rect x="3" y="3" width="13" height="10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.5 2"/><circle cx="15.5" cy="15.5" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M18.6 18.6L22 22" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-nest" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="2.5" y="2.5" width="19" height="19" stroke-dasharray="3 2"/><rect x="5" y="5" width="7" height="9"/><path d="M14 5h5v5h-5z"/><circle cx="16.5" cy="15.5" r="3"/><path d="M5 16.5h7v2.5H5z"/></g></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 3h13l3 3v15H4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 3v5h8V3M8 21v-7h8v7" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 3h13l3 3v15H4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 3v5h8V3M8 21v-7h8v7" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 3h13l3 3v15H4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 3v5h8V3M8 21v-7h8v7" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 3h13l3 3v15H4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 3v5h8V3M8 21v-7h8v7" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 3h13l3 3v15H4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 3v5h8V3M8 21v-7h8v7" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 3h13l3 3v15H4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 3v5h8V3M8 21v-7h8v7" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+    <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4 8h16M4 13h16M10 3v18" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <symbol id="i-reload" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M20 3v5h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4 3v5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">T-BOX</span>
+    <span class="brand-sep" aria-hidden="true"></span>
+    <h1 id="docTitle">レーザーカッター加工データ作成</h1>
+    <span class="help-badge">Help</span>
+  </div>
+  <div class="top-right">
+    <div class="lang-switch" role="radiogroup" aria-label="Language">
+      <button type="button" data-lang="ja" class="lang">日本語</button>
+      <button type="button" data-lang="en" class="lang">English</button>
+    </div>
+  </div>
+</header>
+
+<main class="doc">
+<article lang="ja" id="help-ja">
+  <nav class="toc" aria-label="目次">
+    <ol>
+      <li><a href="#ja-start">はじめに（3 ステップ）</a></li>
+      <li><a href="#ja-overview">画面の見方</a></li>
+      <li><a href="#ja-file">ファイル・作業の保存</a></li>
+      <li><a href="#ja-view">プレビューの操作（視点）</a></li>
+      <li><a href="#ja-shape">シェイプの選択・移動・回転</a></li>
+      <li><a href="#ja-layer">レイヤー・色・グループ</a></li>
+      <li><a href="#ja-pens">カラーテーブル・材料</a></li>
+      <li><a href="#ja-stock">素材設定</a></li>
+      <li><a href="#ja-nest">ネスティング</a></li>
+      <li><a href="#ja-job">ジョブ設定</a></li>
+      <li><a href="#ja-export">見積加工時間・書き出し</a></li>
+      <li><a href="#ja-keys">キー操作の一覧</a></li>
+      <li><a href="#ja-files">対応ファイルと注意点</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="ja-start">はじめに（3 ステップ）</h2>
+  <ol class="steps">
+    <li><b>ファイルを開く</b> — 左上の <svg class="ic"><use href="#i-open"/></svg> を押すか、ファイルを中央のプレビューにドロップします（AI / DXF / DWG / 3DM、画像 JPG / PNG）。ヘッダー右で機種（KODAMA / UROCO）を選んでおきます。</li>
+    <li><b>色ごとに材料を選ぶ</b> — 右の「カラーテーブル」で、図形の色（赤・青など）の行のプルダウンから「MDF 2.5mm 切断」のように選ぶと、Power・Speed・PPI が入ります。</li>
+    <li><b>書き出す</b> — 右下の「PC に保存」または「T-BOX Drive にアップロード」で UCP 用のファイル（.emf）を作り、UCP の Viewer のフォルダボタン → インポートで読み込みます。</li>
+  </ol>
+  <p class="tip">見積加工時間は右下に常に出ています。配置を変えたい時は図形をクリックして選び、ガムボール（赤・緑の矢印）で動かします。</p>
+
+  <h2 id="ja-overview">画面の見方</h2>
+  <div class="shot"><img src="help/ja_main.png" alt="" loading="lazy"><span class="pin" style="left:70.14%;top:2.79%">1</span><span class="pin" style="left:6.94%;top:12.33%">2</span><span class="pin" style="left:9.03%;top:25.58%">3</span><span class="pin" style="left:9.03%;top:50.00%">4</span><span class="pin" style="left:9.03%;top:65.12%">5</span><span class="pin" style="left:30.56%;top:7.79%">6</span><span class="pin" style="left:45.83%;top:69.77%">7</span><span class="pin" style="left:81.94%;top:13.49%">8</span><span class="pin" style="left:86.11%;top:41.86%">9</span><span class="pin" style="left:86.11%;top:75.58%">10</span><span class="pin" style="left:36.11%;top:98.60%">11</span></div>
+  <ul class="pins">
+    <li><b class="n">1</b><span>表示（自動・ライト・ダーク）、言語、Help、機種</span></li>
+    <li><b class="n">2</b><span>ファイルを開く・インポート・作業を保存・ジョブ設定</span></li>
+    <li><b class="n">3</b><span>ファイルの情報、ファイル内の色 → ULS の色</span></li>
+    <li><b class="n">4</b><span>レイヤー（電球で ON / OFF）</span></li>
+    <li><b class="n">5</b><span>ネスティング（上の <svg class="ic"><use href="#i-nest"/></svg> を押した時だけ表示）</span></li>
+    <li><b class="n">6</b><span>全体表示・加工エリア・ウィンドウズーム・ネスティング</span></li>
+    <li><b class="n">7</b><span>プレビュー。選んだ図形はピンク、ガムボールで移動・回転</span></li>
+    <li><b class="n">8</b><span>素材設定（素材の大きさ）</span></li>
+    <li><b class="n">9</b><span>カラーテーブル（材料・Power・Speed・PPI・加工順）</span></li>
+    <li><b class="n">10</b><span>見積加工時間と、UCP 用 EMF の書き出し</span></li>
+    <li><b class="n">11</b><span>ステータスバー（読み込み状況・大きさ・選択の数・バージョン）</span></li>
+  </ul>
+  <p>左右のパネルは見出しの <b>«</b> / <b>»</b> で細い帯にたためます（プレビューが広くなります。帯をクリックで開く）。</p>
+
+  <h2 id="ja-file">ファイル・作業の保存</h2>
+  <figure><div class="crop" style="--x:0;--y:84;--w:272;--h:124;--z:1.3"><img src="help/ja_main.png" alt="" loading="lazy"></div><figcaption>左上のアイコンとファイルの情報</figcaption></figure>
+  <table>
+    <tr><th>アイコン</th><th>内容</th></tr>
+    <tr><td><svg class="ic"><use href="#i-open"/></svg> 開く</td><td>AI / DXF / DWG / 3DM（PDF）、画像（JPG / PNG）と、作業ファイル（.tblc）を開きます。プレビューにドロップしても開けます。今の図形は置き換わります。</td></tr>
+    <tr><td><svg class="ic"><use href="#i-importfile"/></svg> インポート</td><td>今の図形はそのままで、別のファイルの図形を追加します（複数可。<kbd>Shift</kbd> を押しながらドロップでも可）。追加した図形は右側に置かれ、選択された状態になります。</td></tr>
+    <tr><td><svg class="ic"><use href="#i-save"/></svg> 作業を保存</td><td>作業ファイル（.tblc）に保存します（<kbd>Ctrl</kbd>+<kbd>S</kbd>）。図形・移動・回転・削除・インポート・グループ・レイヤー・色の割り当て・カラーテーブル・加工順・素材・ジョブ設定・機種をまとめて保存し、元のファイルがなくても続きから作業できます。<br>作業はブラウザにも自動で保存されるので、誤ってブラウザを閉じても、次に開くと前回の状態に戻ります（まだ .tblc に保存していない時は「未保存」と出ます）。</td></tr>
+    <tr><td><svg class="ic"><use href="#i-job"/></svg> ジョブ設定</td><td>Image Density・Vector Performance・Vector Optimization（<a href="#ja-job">ジョブ設定</a>）。</td></tr>
+  </table>
+  <ul>
+    <li>DXF / DWG は単位を選べます（自動はファイルの設定）。AI で複数のアートボードがある時はアートボードを選べます。</li>
+    <li>DXF・DWG・3DM は図形の左上を加工エリアの左上（原点・赤い点）に合わせて置きます。AI はアートボードの位置のままです。</li>
+    <li>画像（JPG / PNG）は加工エリアの左上に置きます。左の「画像」に幅・高さ（mm）を入れると、縦横比を保って大きさが変わります（<kbd>Ctrl</kbd>+<kbd>Z</kbd> で戻せます）。</li>
+  </ul>
+
+  <h2 id="ja-view">プレビューの操作（視点）</h2>
+  <figure><div class="crop" style="--x:272;--y:50;--w:290;--h:36;--z:1.4"><img src="help/ja_main.png" alt="" loading="lazy"></div><figcaption>上のアイコン: 全体表示・加工エリア全体・ウィンドウズーム｜ネスティング</figcaption></figure>
+  <p>Rhinoceros の Top ビューと同じ操作です。</p>
+  <table>
+    <tr><th>操作</th><th>内容</th></tr>
+    <tr><td>右ドラッグ</td><td>画面を移動（<kbd>Shift</kbd>+右ドラッグも可）</td></tr>
+    <tr><td>ホイール</td><td>カーソルの位置を中心にズーム（<kbd>Ctrl</kbd>+ホイールは画面の中心）</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+右ドラッグ</td><td>上下に動かしてズーム（上でズームイン）</td></tr>
+    <tr><td><svg class="ic"><use href="#i-fit-parts"/></svg> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td>図形を画面いっぱいに表示</td></tr>
+    <tr><td><svg class="ic"><use href="#i-fit-bed"/></svg></td><td>加工エリア全体を表示</td></tr>
+    <tr><td><svg class="ic"><use href="#i-zoom-win"/></svg></td><td>左ドラッグで囲んだ範囲を拡大（<kbd>Esc</kbd> で取り消し）</td></tr>
+    <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>表示を 1 つ戻す / 進める</td></tr>
+  </table>
+  <p>「移動経路」にチェックを入れると、ベクター加工の間の移動を点線で表示します。</p>
+
+  <h2 id="ja-shape">シェイプの選択・移動・回転</h2>
+  <figure><div class="crop" style="--x:376;--y:382;--w:330;--h:170;--z:1.4"><img src="help/ja_main.png" alt="" loading="lazy"></div><figcaption>選んだ図形（ピンク）とガムボール: 赤 = X、緑 = Y（下向きが正）、四角 = 自由に移動、青い円弧 = 回転</figcaption></figure>
+  <h3>選ぶ</h3>
+  <ul>
+    <li><b>クリック</b>で選択。<kbd>Shift</kbd>+クリックで追加、<kbd>Ctrl</kbd>+クリックで外す。何もない所をクリックで解除。</li>
+    <li><b>左ドラッグ</b>で範囲選択：左→右 = 枠に全部入るもの、右→左 = 枠にかかるもの。</li>
+    <li><kbd>Ctrl</kbd>+<kbd>A</kbd> ですべて選択、<kbd>Esc</kbd> で解除。</li>
+  </ul>
+  <h3>動かす・回す</h3>
+  <ul>
+    <li>赤・緑の矢印をドラッグで X・Y 方向に、中央の四角で自由に移動（0.1 mm 単位）。</li>
+    <li>青い円弧をドラッグで回転（画面で反時計回りが正。90° の近くで吸い付き、<kbd>Shift</kbd> で 90° ごと）。</li>
+    <li>矢印・円弧を<b>クリック</b>（ドラッグしない）すると、移動量（mm）や角度（°）を数字で入力できます。</li>
+    <li>矢印キーで 1 mm、<kbd>Ctrl</kbd>+矢印キーで 10 mm 移動。</li>
+    <li>動くのは選択した図形だけです。外形と中の穴などを一緒に動かす時はまとめて選択してください。</li>
+  </ul>
+  <h3>削除・元に戻す</h3>
+  <ul>
+    <li><kbd>Delete</kbd> で削除。<kbd>Ctrl</kbd>+<kbd>Z</kbd> で移動・回転・削除・インポート・ネスティングを 1 つずつ戻せます。</li>
+    <li>元のファイルは変わりません。</li>
+  </ul>
+
+  <h2 id="ja-layer">レイヤー・色・グループ</h2>
+  <figure><div class="crop" style="--x:0;--y:232;--w:272;--h:250;--z:1.3"><img src="help/ja_main.png" alt="" loading="lazy"></div><figcaption>ファイル内の色 → ULS の色、レイヤー（電球）</figcaption></figure>
+  <ul>
+    <li><b>レイヤー</b>：電球をクリックで ON / OFF。OFF のレイヤーの図形は見積もり・書き出しから外れます。元のファイルで非表示のレイヤーは最初 OFF。</li>
+    <li><b>ファイル内の色 → ULS の色</b>：ファイルの色を ULS の 8 色のどれとして加工するかを選べます（最初は最も近い色）。</li>
+    <li><b>グループ</b>：Illustrator のグループ、Rhino のグループとブロックは、1 つのまとまりとして選択・移動・回転・削除・ネスティングされます。AI で文字・効果などがあってグループを読み取れない時は、グループなしで読み込んで注意を出します。</li>
+  </ul>
+
+  <h2 id="ja-pens">カラーテーブル・材料</h2>
+  <figure><div class="crop" style="--x:1041;--y:165;--w:399;--h:375;--z:1.15"><img src="help/ja_main.png" alt="" loading="lazy"></div><figcaption>カラーテーブル: 上段で材料、下段でモード・Power・Speed・PPI・回数。左端の番号が加工順</figcaption></figure>
+  <ul>
+    <li>上段のプルダウンで<b>材料・厚さ・切断/ケガキ</b>を選ぶと、スプレッドシート「Laser Cutter Setting Sheet」の値が入ります。</li>
+    <li>選んだ後も数値は手で変えられます。シートの値と違うと「変更あり」、「↺ 戻す」でシートの値に戻ります。</li>
+    <li><b>モード</b>：Rast/Vect（細い線はカット、それ以外は彫刻）・Rast・Vect・Skip（加工しない）。線幅 0.001 inch（0.0254 mm）以下の線がカットです。</li>
+    <li><b>加工順</b>：行の左端（番号と ⋮⋮）をドラッグして並べ替え。上の色から加工します（UCP のカラーテーブルと同じ）。</li>
+    <li>見出しの右：<svg class="ic"><use href="#i-sheet"/></svg> シートを開く、<svg class="ic"><use href="#i-reload"/></svg> 再読込、<svg class="ic"><use href="#i-reset"/></svg> カラーテーブルを初期化。</li>
+  </ul>
+
+  <h2 id="ja-stock">素材設定</h2>
+  <figure><div class="crop" style="--x:500;--y:347;--w:440;--h:166;--z:1.2"><img src="help/ja_stock.png" alt="" loading="lazy"></div><figcaption>「設定」で素材の幅 × 奥行き（mm）を入れる</figcaption></figure>
+  <ul>
+    <li>素材は加工エリアの左上（原点）から、色付きのシート＋50 mm グリッドで表示されます。機械の加工エリアは点線の枠になります。「クリア」で消せます。</li>
+    <li>素材の<b>外</b>にある図形は、見積もり・書き出しに含めません（プレビューでは薄い点線）。はみ出している図形は含めて注意を出します。</li>
+  </ul>
+
+  <h2 id="ja-nest">ネスティング</h2>
+  <figure><div class="crop" style="--x:0;--y:490;--w:272;--h:150;--z:1.3"><img src="help/ja_main.png" alt="" loading="lazy"></div><figcaption>ネスティングの欄（プレビュー上の <svg class="ic"><use href="#i-nest"/></svg> で表示）</figcaption></figure>
+  <ol class="steps">
+    <li>素材設定で素材の大きさを入れる。</li>
+    <li>並べたい図形を選ぶ（<kbd>Ctrl</kbd>+<kbd>A</kbd> ですべて）。</li>
+    <li>プレビュー上の <svg class="ic"><use href="#i-nest"/></svg> を押し、「回転を許可」（90° ごと）と「間隔」（mm）を決めて「ネスティング実行」。</li>
+  </ol>
+  <ul>
+    <li>グループは分解しません。外形の中にある穴なども、選択していれば外形と一緒に動きます。</li>
+    <li>図形の形どおりに、大きいものから素材の上 → 左の順に詰めます。入らなかったものは元の位置のまま。<kbd>Ctrl</kbd>+<kbd>Z</kbd> で元に戻せます。</li>
+  </ul>
+
+  <h2 id="ja-job">ジョブ設定</h2>
+  <figure><div class="crop" style="--x:500;--y:303;--w:440;--h:255;--z:1.2"><img src="help/ja_job.png" alt="" loading="lazy"></div><figcaption>左上の <svg class="ic"><use href="#i-job"/></svg> で開くジョブ設定</figcaption></figure>
+  <ul>
+    <li><b>Image Density</b>：ラスターの密度（既定 5 = 500 LPI）。</li>
+    <li><b>Vector Performance</b>：Quality / Standard / Throughput。</li>
+    <li><b>Vector Optimization</b>：移動が短くなるようにベクターの順番を並べ替えます。</li>
+  </ul>
+
+  <h2 id="ja-export">見積加工時間・書き出し</h2>
+  <figure><div class="crop" style="--x:1041;--y:545;--w:399;--h:286;--z:1.15"><img src="help/ja_main.png" alt="" loading="lazy"></div><figcaption>見積加工時間と書き出し（右パネルの下に常に表示）</figcaption></figure>
+  <ul>
+    <li>見積加工時間は UCP の Estimate に合わせています。実機では開始・終了の処理などで数秒〜十数秒長くなることがあります。「▸ 内訳」で色ごとの時間を表示。</li>
+    <li><b>PC に保存</b>：UCP 用 EMF（<code>ファイル名_KODAMA.emf</code> など）を保存。</li>
+    <li><b>T-BOX Drive にアップロード</b>：T-BOX レーザーカッター用の Google Drive フォルダに保存（「名前」はファイル名に付きます）。</li>
+    <li>UCP では Viewer のフォルダボタン → インポートで EMF を読み込みます。</li>
+  </ul>
+
+  <h2 id="ja-keys">キー操作の一覧</h2>
+  <table>
+    <tr><th>キー</th><th>内容</th></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>作業を保存（.tblc）</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>元に戻す</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd> / <kbd>Esc</kbd></td><td>すべて選択 / 選択を解除</td></tr>
+    <tr><td><kbd>Delete</kbd></td><td>選択した図形を削除</td></tr>
+    <tr><td>矢印キー / <kbd>Ctrl</kbd>+矢印キー</td><td>選択した図形を 1 mm / 10 mm 移動</td></tr>
+    <tr><td><kbd>Shift</kbd>+矢印キー</td><td>画面を移動</td></tr>
+    <tr><td><kbd>Page Up</kbd> / <kbd>Page Down</kbd></td><td>ズームイン / アウト</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td>全体表示</td></tr>
+    <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>表示を戻す / 進める</td></tr>
+  </table>
+  <p>文字・数値の入力欄にカーソルがある時は、キーは入力欄に効きます。プレビューをクリックすると図形の操作に戻ります。</p>
+
+  <h2 id="ja-files">対応ファイルと注意点</h2>
+  <ul>
+    <li><b>AI</b>：Illustrator で「PDF 互換ファイルを作成」にチェックを入れて保存したもの。文字はアウトライン化。カットする線は線幅を極細（0.001 pt など）に（太い線は彫刻になります）。</li>
+    <li><b>DXF</b>：ASCII 形式。文字・寸法は読み込みません。</li>
+    <li><b>DWG</b>：初回は変換ライブラリ（約 11 MB）の読み込みに少し時間がかかります。読めない時は DXF で保存し直してください。</li>
+    <li><b>3DM</b>：曲線を上から見た形で読み込みます。3D の形状・文字・ハッチは読み込みません（Make2D などで曲線に）。</li>
+    <li><b>JPG / PNG</b>：ラスター彫刻用の画像。グレースケールにして、黒いほど点を多く彫ります（白と PNG の透明部分は彫りません）。大きさはファイルの解像度（なければ 96 dpi）で決め、加工エリアより大きければ縮めます。書き出しでは 500 dpi で誤差拡散して点にします。色は Black に割り当てます（左の「ファイル内の色」で変更可）。</li>
+    <li><b>TBLC</b>：このアプリの作業ファイル。<svg class="ic"><use href="#i-open"/></svg> で開きます（インポートはできません）。</li>
+    <li>AI・DWG・3DM の読み込みにはインターネット接続が必要です。</li>
+  </ul>
+</article>
+
+<article lang="en" id="help-en" hidden>
+  <nav class="toc" aria-label="Contents">
+    <ol>
+      <li><a href="#en-start">Getting started (3 steps)</a></li>
+      <li><a href="#en-overview">The screen</a></li>
+      <li><a href="#en-file">Files and saving work</a></li>
+      <li><a href="#en-view">Navigating the preview</a></li>
+      <li><a href="#en-shape">Select, move and rotate</a></li>
+      <li><a href="#en-layer">Layers, colors and groups</a></li>
+      <li><a href="#en-pens">Color table and materials</a></li>
+      <li><a href="#en-stock">Material size</a></li>
+      <li><a href="#en-nest">Nesting</a></li>
+      <li><a href="#en-job">Job settings</a></li>
+      <li><a href="#en-export">Estimated time and export</a></li>
+      <li><a href="#en-keys">Keyboard shortcuts</a></li>
+      <li><a href="#en-files">Supported files and notes</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="en-start">Getting started (3 steps)</h2>
+  <ol class="steps">
+    <li><b>Open a file</b> — press <svg class="ic"><use href="#i-open"/></svg> at the top left, or drop a file onto the preview (AI / DXF / DWG / 3DM, or a JPG / PNG image). Choose the machine (KODAMA / UROCO) at the top right.</li>
+    <li><b>Pick a material per color</b> — in the "Color table" on the right, choose e.g. "MDF 2.5mm Cut" in the row of each color used in your design. Power, Speed and PPI are filled in.</li>
+    <li><b>Export</b> — press "Save to PC" or "Upload to T-BOX Drive" at the bottom right to create the file for UCP (.emf), then load it in UCP with the folder button in the Viewer → Import.</li>
+  </ol>
+  <p class="tip">The estimated time is always shown at the bottom right. To change the layout, click a shape and move it with the gumball (red / green arrows).</p>
+
+  <h2 id="en-overview">The screen</h2>
+  <div class="shot"><img src="help/en_main.png" alt="" loading="lazy"><span class="pin" style="left:70.14%;top:2.79%">1</span><span class="pin" style="left:6.94%;top:12.33%">2</span><span class="pin" style="left:9.03%;top:25.58%">3</span><span class="pin" style="left:9.03%;top:50.00%">4</span><span class="pin" style="left:9.03%;top:65.12%">5</span><span class="pin" style="left:30.56%;top:7.79%">6</span><span class="pin" style="left:45.83%;top:69.77%">7</span><span class="pin" style="left:81.94%;top:13.49%">8</span><span class="pin" style="left:86.11%;top:41.86%">9</span><span class="pin" style="left:86.11%;top:75.58%">10</span><span class="pin" style="left:36.11%;top:98.60%">11</span></div>
+  <ul class="pins">
+    <li><b class="n">1</b><span>Appearance, language, Help, machine</span></li>
+    <li><b class="n">2</b><span>Open, import, save work, job settings</span></li>
+    <li><b class="n">3</b><span>File info, colors in file → ULS colors</span></li>
+    <li><b class="n">4</b><span>Layers (bulbs turn them on / off)</span></li>
+    <li><b class="n">5</b><span>Nesting (shown only after pressing <svg class="ic"><use href="#i-nest"/></svg> above the preview)</span></li>
+    <li><b class="n">6</b><span>Zoom extents, work area, zoom window, nesting</span></li>
+    <li><b class="n">7</b><span>Preview. Selected shapes are pink; the gumball moves / rotates them</span></li>
+    <li><b class="n">8</b><span>Material size</span></li>
+    <li><b class="n">9</b><span>Color table (material, Power, Speed, PPI, order)</span></li>
+    <li><b class="n">10</b><span>Estimated time and EMF export for UCP</span></li>
+    <li><b class="n">11</b><span>Status bar (status, sizes, selection, version)</span></li>
+  </ul>
+  <p>Collapse the side panels with <b>«</b> / <b>»</b> in their headers for a larger preview (click the strip to expand).</p>
+
+  <h2 id="en-file">Files and saving work</h2>
+  <figure><div class="crop" style="--x:0;--y:84;--w:272;--h:124;--z:1.3"><img src="help/en_main.png" alt="" loading="lazy"></div><figcaption>Icons at the top left and file info</figcaption></figure>
+  <table>
+    <tr><th>Icon</th><th>Effect</th></tr>
+    <tr><td><svg class="ic"><use href="#i-open"/></svg> Open</td><td>Opens AI / DXF / DWG / 3DM (PDF), images (JPG / PNG) and work files (.tblc). You can also drop a file onto the preview. Replaces the current shapes.</td></tr>
+    <tr><td><svg class="ic"><use href="#i-importfile"/></svg> Import</td><td>Adds shapes from another file while keeping the current ones (multiple files OK; or <kbd>Shift</kbd> + drop). They are placed to the right and selected.</td></tr>
+    <tr><td><svg class="ic"><use href="#i-save"/></svg> Save work</td><td>Saves a work file (.tblc) (<kbd>Ctrl</kbd>+<kbd>S</kbd>): shapes, moves, rotations, deletions, imports, groups, layers, color mapping, color table, order, material, job settings and machine — you can continue without the original file.<br>Your work is also saved automatically in the browser: if you close the browser by mistake, the app restores it the next time you open it (shown as “Unsaved” until you save a .tblc).</td></tr>
+    <tr><td><svg class="ic"><use href="#i-job"/></svg> Job settings</td><td>Image Density, Vector Performance, Vector Optimization (<a href="#en-job">Job settings</a>).</td></tr>
+  </table>
+  <ul>
+    <li>For DXF / DWG you can choose the units. For AI files with several artboards, choose the artboard.</li>
+    <li>DXF, DWG and 3DM are placed with the top-left of the design at the top-left of the work area (origin, red dot). AI keeps the artboard position.</li>
+    <li>Images (JPG / PNG) are placed at the top-left of the work area. Enter a width or height (mm) under “Images” on the left to resize them with the aspect ratio kept (undo with <kbd>Ctrl</kbd>+<kbd>Z</kbd>).</li>
+  </ul>
+
+  <h2 id="en-view">Navigating the preview</h2>
+  <figure><div class="crop" style="--x:272;--y:50;--w:290;--h:36;--z:1.4"><img src="help/en_main.png" alt="" loading="lazy"></div><figcaption>Icons above the preview: zoom extents, whole work area, zoom window | nesting</figcaption></figure>
+  <p>Same as the Top viewport in Rhinoceros.</p>
+  <table>
+    <tr><th>Action</th><th>Effect</th></tr>
+    <tr><td>Right-drag</td><td>Pan (<kbd>Shift</kbd>+right-drag also works)</td></tr>
+    <tr><td>Mouse wheel</td><td>Zoom at the cursor (<kbd>Ctrl</kbd>+wheel: at the center)</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+right-drag</td><td>Drag up / down to zoom (up zooms in)</td></tr>
+    <tr><td><svg class="ic"><use href="#i-fit-parts"/></svg> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td>Fit the design</td></tr>
+    <tr><td><svg class="ic"><use href="#i-fit-bed"/></svg></td><td>Show the whole work area</td></tr>
+    <tr><td><svg class="ic"><use href="#i-zoom-win"/></svg></td><td>Left-drag a rectangle to zoom into (<kbd>Esc</kbd> cancels)</td></tr>
+    <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>Undo / redo view change</td></tr>
+  </table>
+  <p>Tick "Travel moves" to show the moves between vector cuts as dashed lines.</p>
+
+  <h2 id="en-shape">Select, move and rotate</h2>
+  <figure><div class="crop" style="--x:376;--y:382;--w:330;--h:170;--z:1.4"><img src="help/en_main.png" alt="" loading="lazy"></div><figcaption>Selected shapes (pink) and the gumball: red = X, green = Y (down is positive), square = free move, blue arc = rotate</figcaption></figure>
+  <h3>Selecting</h3>
+  <ul>
+    <li><b>Click</b> to select. <kbd>Shift</kbd>+click adds, <kbd>Ctrl</kbd>+click removes. Click an empty area to clear.</li>
+    <li><b>Left-drag</b> to box-select: left→right = fully inside, right→left = touching.</li>
+    <li><kbd>Ctrl</kbd>+<kbd>A</kbd> selects all, <kbd>Esc</kbd> clears.</li>
+  </ul>
+  <h3>Moving and rotating</h3>
+  <ul>
+    <li>Drag the red / green arrows to move along X / Y, or the center square to move freely (0.1 mm steps).</li>
+    <li>Drag the blue arc to rotate (counterclockwise on screen is positive; snaps near 90°; <kbd>Shift</kbd> for 90° steps).</li>
+    <li><b>Click</b> (don't drag) an arrow or the arc to type a distance (mm) or angle (°).</li>
+    <li>Arrow keys move by 1 mm, <kbd>Ctrl</kbd>+arrow keys by 10 mm.</li>
+    <li>Only selected shapes move. Select an outline and its holes together to move them together.</li>
+  </ul>
+  <h3>Delete and undo</h3>
+  <ul>
+    <li><kbd>Delete</kbd> deletes. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes moves, rotations, deletions, imports and nesting one step at a time.</li>
+    <li>The original file is never changed.</li>
+  </ul>
+
+  <h2 id="en-layer">Layers, colors and groups</h2>
+  <figure><div class="crop" style="--x:0;--y:232;--w:272;--h:250;--z:1.3"><img src="help/en_main.png" alt="" loading="lazy"></div><figcaption>Colors in file → ULS colors, and layers (bulbs)</figcaption></figure>
+  <ul>
+    <li><b>Layers</b>: click a bulb to turn a layer on / off. Shapes on layers that are off are left out of the estimate and export. Layers hidden in the original file start off.</li>
+    <li><b>Colors in file → ULS colors</b>: choose which of the 8 ULS colors each file color is processed as (the nearest by default).</li>
+    <li><b>Groups</b>: Illustrator groups and Rhino groups / blocks are selected, moved, rotated, deleted and nested as one unit. If groups in an AI file cannot be read (text, effects, …), the shapes are loaded ungrouped with a warning.</li>
+  </ul>
+
+  <h2 id="en-pens">Color table and materials</h2>
+  <figure><div class="crop" style="--x:1041;--y:165;--w:399;--h:375;--z:1.15"><img src="help/en_main.png" alt="" loading="lazy"></div><figcaption>Color table: material in the upper row; mode, Power, Speed, PPI, passes in the lower row; the number on the left is the order</figcaption></figure>
+  <ul>
+    <li>Pick a <b>material, thickness and Cut / Score</b> in the upper row to fill in the values from the "Laser Cutter Setting Sheet".</li>
+    <li>You can still edit the numbers. "Edited" appears when they differ from the sheet; "↺ Revert" restores them.</li>
+    <li><b>Mode</b>: Rast/Vect (thin lines cut, everything else engraved), Rast, Vect, Skip (not processed). Lines 0.001 inch (0.0254 mm) wide or thinner are cut.</li>
+    <li><b>Order</b>: drag the left edge of a row (number and ⋮⋮) to reorder. Colors are processed from the top (same as the UCP color table).</li>
+    <li>Next to the heading: <svg class="ic"><use href="#i-sheet"/></svg> open the sheet, <svg class="ic"><use href="#i-reload"/></svg> reload, <svg class="ic"><use href="#i-reset"/></svg> reset the color table.</li>
+  </ul>
+
+  <h2 id="en-stock">Material size</h2>
+  <figure><div class="crop" style="--x:500;--y:347;--w:440;--h:166;--z:1.2"><img src="help/en_stock.png" alt="" loading="lazy"></div><figcaption>Enter the material width × depth (mm) with "Set"</figcaption></figure>
+  <ul>
+    <li>The material is drawn from the top-left (origin) as a sheet with a 50 mm grid; the machine work area becomes a dashed outline. "Clear" removes it.</li>
+    <li>Shapes <b>outside</b> the material are left out of the estimate and export (thin dashed lines). Shapes crossing the edge are kept, with a warning.</li>
+  </ul>
+
+  <h2 id="en-nest">Nesting</h2>
+  <figure><div class="crop" style="--x:0;--y:490;--w:272;--h:150;--z:1.3"><img src="help/en_main.png" alt="" loading="lazy"></div><figcaption>The nesting section (shown with <svg class="ic"><use href="#i-nest"/></svg> above the preview)</figcaption></figure>
+  <ol class="steps">
+    <li>Set the material size.</li>
+    <li>Select the shapes to arrange (<kbd>Ctrl</kbd>+<kbd>A</kbd> for all).</li>
+    <li>Press <svg class="ic"><use href="#i-nest"/></svg> above the preview, choose "Allow rotation" (90° steps) and "Spacing" (mm), then "Run nesting".</li>
+  </ol>
+  <ul>
+    <li>Groups stay together. Holes inside a selected outline move with it.</li>
+    <li>Shapes are packed by their real outline, largest first, from the top then the left. Shapes that do not fit stay where they were. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</li>
+  </ul>
+
+  <h2 id="en-job">Job settings</h2>
+  <figure><div class="crop" style="--x:500;--y:303;--w:440;--h:255;--z:1.2"><img src="help/en_job.png" alt="" loading="lazy"></div><figcaption>Job settings, opened with <svg class="ic"><use href="#i-job"/></svg> at the top left</figcaption></figure>
+  <ul>
+    <li><b>Image Density</b>: raster density (5 = 500 LPI by default).</li>
+    <li><b>Vector Performance</b>: Quality / Standard / Throughput.</li>
+    <li><b>Vector Optimization</b>: reorders vector paths to shorten the travel.</li>
+  </ul>
+
+  <h2 id="en-export">Estimated time and export</h2>
+  <figure><div class="crop" style="--x:1041;--y:545;--w:399;--h:286;--z:1.15"><img src="help/en_main.png" alt="" loading="lazy"></div><figcaption>Estimated time and export (always shown at the bottom of the right panel)</figcaption></figure>
+  <ul>
+    <li>The estimate is calibrated to the UCP Estimate; actual runs may take a few to a dozen seconds longer. "▸ Breakdown" shows the time per color.</li>
+    <li><b>Save to PC</b>: saves the EMF for UCP (e.g. <code>name_KODAMA.emf</code>).</li>
+    <li><b>Upload to T-BOX Drive</b>: saves it to the T-BOX laser cutter Google Drive folder ("Your name" is added to the file name).</li>
+    <li>In UCP, load the EMF with the folder button in the Viewer → Import.</li>
+  </ul>
+
+  <h2 id="en-keys">Keyboard shortcuts</h2>
+  <table>
+    <tr><th>Key</th><th>Effect</th></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save work (.tblc)</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd> / <kbd>Esc</kbd></td><td>Select all / clear selection</td></tr>
+    <tr><td><kbd>Delete</kbd></td><td>Delete the selection</td></tr>
+    <tr><td>Arrow keys / <kbd>Ctrl</kbd>+arrow keys</td><td>Move the selection 1 mm / 10 mm</td></tr>
+    <tr><td><kbd>Shift</kbd>+arrow keys</td><td>Pan</td></tr>
+    <tr><td><kbd>Page Up</kbd> / <kbd>Page Down</kbd></td><td>Zoom in / out</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td><td>Zoom extents</td></tr>
+    <tr><td><kbd>Home</kbd> / <kbd>End</kbd></td><td>Undo / redo view change</td></tr>
+  </table>
+  <p>While the cursor is in a text or number field, keys act on the field. Click the preview to return to shape editing.</p>
+
+  <h2 id="en-files">Supported files and notes</h2>
+  <ul>
+    <li><b>AI</b>: saved from Illustrator with "Create PDF Compatible File" checked. Outline text. Make cut lines hairline (e.g. 0.001 pt) — thicker lines are engraved.</li>
+    <li><b>DXF</b>: ASCII format. Text and dimensions are not imported.</li>
+    <li><b>DWG</b>: the first time, the converter (~11 MB) takes a moment to load. If a file cannot be read, save it as DXF.</li>
+    <li><b>3DM</b>: curves are read as seen from the top. 3D geometry, text and hatches are not imported (use Make2D etc.).</li>
+    <li><b>JPG / PNG</b>: images for raster engraving. They are converted to grayscale; darker means more dots (white and transparent PNG areas are not engraved). The size comes from the file's resolution (96 dpi if none) and is scaled down if larger than the work area. On export they are dithered (error diffusion) at 500 dpi. They are assigned to Black (change under “File colors” on the left).</li>
+    <li><b>TBLC</b>: this app's work file. Open it with <svg class="ic"><use href="#i-open"/></svg> (it cannot be imported).</li>
+    <li>Reading AI, DWG and 3DM needs an internet connection.</li>
+  </ul>
+</article>
+</main>
+
+<script>
+  (function () {
+    var titles = { ja: 'レーザーカッター加工データ作成', en: 'Laser Cutter Job Maker' };
+    function setLang(l) {
+      l = l === 'en' ? 'en' : 'ja';
+      document.documentElement.lang = l;
+      document.getElementById('help-ja').hidden = l !== 'ja';
+      document.getElementById('help-en').hidden = l !== 'en';
+      document.getElementById('docTitle').textContent = titles[l];
+      document.title = 'Help — ' + titles[l];
+      document.querySelectorAll('.lang').forEach(function (b) { b.classList.toggle('on', b.dataset.lang === l); });
+    }
+    document.querySelectorAll('.lang').forEach(function (b) { b.addEventListener('click', function () { setLang(b.dataset.lang); }); });
+    setLang(document.documentElement.lang);
+  })();
+</script>
+</body>
+</html>
