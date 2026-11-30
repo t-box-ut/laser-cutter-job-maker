@@ -5,9 +5,11 @@
 
 AI / DXF / DWG / 3DM（Rhino）ファイルと画像（JPG / PNG）を読み込み、UCP と同じ 8 色のカラーテーブル（モード・Power・Speed・PPI）から加工時間を見積もるブラウザアプリです。
 
+**アプリ**: https://t-box-ut.github.io/laser-cutter-job-maker/ ／ **ソース**: https://github.com/t-box-ut/laser-cutter-job-maker
+
 ## 使い方
 
-1. `index.html` をブラウザ（Chrome / Edge）で開く。
+1. https://t-box-ut.github.io/laser-cutter-job-maker/ を開く（GitHub Pages で公開中）。手元の `index.html` をブラウザ（Chrome / Edge）で開いても使えます。
    - AI の読み込みに pdf.js（cdnjs）、3DM の読み込みに rhino3dm.js（jsDelivr）、DWG の読み込みに libredwg-web（jsDelivr）を使うため、インターネット接続が必要です。DXF だけならオフラインでも動きます。
 2. 右上で表示言語（日本語 / English）と機種（KODAMA / UROCO）を選ぶ。言語の選択はブラウザに保存されます（初回はブラウザの言語に合わせます）。
 3. AI / DXF / DWG / 3DM / JPG / PNG を中央のプレビューにドロップ（または左上のフォルダのアイコンから開く）。
