@@ -46,7 +46,7 @@
     // ページ座標(pt, Y 上向き) → inch(Y 下向き, 左上原点)
     const pageM = [userUnit / 72, 0, 0, -userUnit / 72, -view[0] * userUnit / 72, view[3] * userUnit / 72];
 
-    let st = { ctm: [1, 0, 0, 1, 0, 0], stroke: [0, 0, 0], fill: [0, 0, 0], lw: 1, fillPattern: false };
+    let st = { ctm: [1, 0, 0, 1, 0, 0], stroke: [0, 0, 0], fill: [0, 0, 0], lw: 1, fillPattern: false, clip: -1 };
     const stack = [];
     const mcStack = []; // optional content（Illustrator のレイヤー）: {name, visible} か null
     const hidden = 0;   // 非表示レイヤーも読み込む（レイヤー一覧で OFF にする）
@@ -59,6 +59,8 @@
       return (props && (props.name || props.id)) || 'レイヤー';
     };
     let path = []; // サブパス配列（ページ座標 inch）
+    const clips = []; // クリップの形（st.clip はこの番号）。グラデーションの塗りは「クリップ + sh」で書かれるので、その形に使う
+    let clipNext = null; // W / W* の後の endPath で有効になるクリップ
     let cur = null, startPt = null;
 
     const toPage = (x, y) => { const p = G.apply(st.ctm, x, y); return G.apply(pageM, p[0], p[1]); };
@@ -112,6 +114,7 @@
 
     const pdfPaints = []; // 塗り・線 1 回ごとの範囲の中心と大きさ（ページ座標 pt, Y 上向き）
     function paint(doStroke, doFill, evenOdd, close) {
+      if (clipNext) { applyClip(clipNext === 'eo'); clipNext = null; }
       if (hidden > 0) { path = []; cur = null; return; }
       const subs = path.filter(sp => sp.length >= 2);
       const n0 = items.length;
@@ -140,6 +143,27 @@
       }
       for (let k = n0; k < items.length; k++) items[k].pidx = pidx;
       path = []; cur = null;
+    }
+
+    /** クリップを重ねる。入れ子の時は小さい方（グラデーションの形）を使う */
+    function applyClip(evenOdd) {
+      const subs = path.filter(sp => sp.length >= 3).map(sp => sp.map(p => p.slice()));
+      if (!subs.length) return;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const sp of subs) for (const p of sp) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+      const area = (x1 - x0) * (y1 - y0);
+      if (st.clip >= 0 && clips[st.clip].area < area) return;
+      clips.push({ subs, evenOdd, area });
+      st.clip = clips.length - 1;
+    }
+    /** グラデーション（sh）: 今のクリップの形を黒の塗りとして扱う */
+    function paintShading() {
+      if (st.clip < 0) { shadingCount++; return; }
+      const c = clips[st.clip], keep = st.fill, pat = st.fillPattern;
+      path = c.subs.map(sp => { const q = sp.map(p => p.slice()); q.closed = true; return q; }); cur = null;
+      st.fill = [0, 0, 0]; st.fillPattern = true; // パターン塗りと同じ注意を出す
+      paint(false, true, c.evenOdd, true);
+      st.fill = keep; st.fillPattern = pat;
     }
 
     function imageQuad(rgb) {
@@ -182,11 +206,12 @@
         case OPS.eoFillStroke: paint(true, true, true, false); break;
         case OPS.closeFillStroke: paint(true, true, false, true); break;
         case OPS.closeEOFillStroke: paint(true, true, true, true); break;
-        case OPS.endPath: path = []; cur = null; break;
-        case OPS.clip: case OPS.eoClip: break; // クリップは無視（endPath で破棄される）
+        case OPS.endPath: if (clipNext) applyClip(clipNext === 'eo'); clipNext = null; path = []; cur = null; break;
+        case OPS.clip: clipNext = 'nz'; break; // クリップで図形を切り取ることはしない（形はグラデーションにだけ使う）
+        case OPS.eoClip: clipNext = 'eo'; break;
         case OPS.showText: case OPS.showSpacedText: case OPS.nextLineShowText: case OPS.nextLineSetSpacingShowText:
           if (!hidden) textCount++; break;
-        case OPS.shadingFill: if (!hidden) shadingCount++; break;
+        case OPS.shadingFill: if (!hidden) paintShading(); break;
         case OPS.paintImageXObject: case OPS.paintInlineImageXObject: case OPS.paintImageXObjectRepeat:
           imageQuad([0, 0, 0]); break;
         case OPS.paintImageMaskXObject: case OPS.paintSolidColorImageMask: case OPS.paintImageMaskXObjectGroup:

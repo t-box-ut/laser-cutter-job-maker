@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Help — レーザーカッター加工データ作成</title>
-<link rel="stylesheet" href="css/style.css?v=20261130c">
+<link rel="stylesheet" href="css/style.css?v=20261223a">
 <script>
   // 表示テーマ・言語（アプリから ?lang=ja|en&theme=light|dark|auto で渡す。なければブラウザに保存した設定）
   (function () {
@@ -363,10 +363,10 @@
 
   <h2 id="ja-files">対応ファイルと注意点</h2>
   <ul>
-    <li><b>AI</b>：Illustrator で「PDF 互換ファイルを作成」にチェックを入れて保存したもの。文字はアウトライン化。カットする線は線幅を極細（0.001 pt など）に（太い線は彫刻になります）。</li>
+    <li><b>AI</b>：Illustrator で「PDF 互換ファイルを作成」にチェックを入れて保存したもの。文字はアウトライン化。カットする線は線幅を極細（0.001 pt など）に（太い線は彫刻になります）。塗りは彫刻になります。グラデーションは濃淡のない黒の塗りとして扱い、白い塗りは彫刻しません（下の図形も抜けません）。</li>
     <li><b>DXF</b>：ASCII 形式。文字・寸法は読み込みません。</li>
     <li><b>DWG</b>：初回は変換ライブラリ（約 11 MB）の読み込みに少し時間がかかります。読めない時は DXF で保存し直してください。</li>
-    <li><b>3DM</b>：曲線を上から見た形で読み込みます。3D の形状・文字・ハッチは読み込みません（Make2D などで曲線に）。</li>
+    <li><b>3DM</b>：曲線を上から見た形で読み込みます。ハッチは、Solid が塗り（彫刻）、線の模様（Hatch1・Grid など）は線（ベクター）になります。模様の線を彫刻する時は、出力を弱くするかモードを Rast にしてください。3D の形状・文字は読み込みません（Make2D などで曲線に）。</li>
     <li><b>JPG / PNG</b>：ラスター彫刻用の画像。グレースケールにして、黒いほど点を多く彫ります（白と PNG の透明部分は彫りません）。大きさはファイルの解像度（なければ 96 dpi）で決め、加工エリアより大きければ縮めます。書き出しでは 500 dpi で誤差拡散して点にします。色は Black に割り当てます（左の「ファイル内の色」で変更可）。</li>
     <li><b>TBLC</b>：このアプリの作業ファイル。<svg class="ic"><use href="#i-open"/></svg> で開きます（インポートはできません）。</li>
     <li>AI・DWG・3DM の読み込みにはインターネット接続が必要です。</li>
@@ -540,10 +540,10 @@
 
   <h2 id="en-files">Supported files and notes</h2>
   <ul>
-    <li><b>AI</b>: saved from Illustrator with "Create PDF Compatible File" checked. Outline text. Make cut lines hairline (e.g. 0.001 pt) — thicker lines are engraved.</li>
+    <li><b>AI</b>: saved from Illustrator with "Create PDF Compatible File" checked. Outline text. Make cut lines hairline (e.g. 0.001 pt) — thicker lines are engraved. Fills are engraved. Gradients are treated as flat black fills, and white fills are not engraved (they do not knock out shapes below).</li>
     <li><b>DXF</b>: ASCII format. Text and dimensions are not imported.</li>
     <li><b>DWG</b>: the first time, the converter (~11 MB) takes a moment to load. If a file cannot be read, save it as DXF.</li>
-    <li><b>3DM</b>: curves are read as seen from the top. 3D geometry, text and hatches are not imported (use Make2D etc.).</li>
+    <li><b>3DM</b>: curves are read as seen from the top. Solid hatches become fills (engraved); line patterns (Hatch1, Grid, …) become vector lines. To engrave pattern lines, lower the power or set the mode to Rast. 3D geometry and text are not imported (use Make2D etc.).</li>
     <li><b>JPG / PNG</b>: images for raster engraving. They are converted to grayscale; darker means more dots (white and transparent PNG areas are not engraved). The size comes from the file's resolution (96 dpi if none) and is scaled down if larger than the work area. On export they are dithered (error diffusion) at 500 dpi. They are assigned to Black (change under “File colors” on the left).</li>
     <li><b>TBLC</b>: this app's work file. Open it with <svg class="ic"><use href="#i-open"/></svg> (it cannot be imported).</li>
     <li>Reading AI, DWG and 3DM needs an internet connection.</li>

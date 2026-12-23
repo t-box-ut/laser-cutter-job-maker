@@ -8,7 +8,7 @@
   const $ = (id) => document.getElementById(id);
   const STORE_KEY = 'uls-estimator-v1';
   // バージョン情報（更新したらここを書き換える）
-  const APP_INFO = { version: '2026.11.29', developer: 'Toshiki Hirano' };  // バージョンは更新日（年.月.日）
+  const APP_INFO = { version: '2026.12.23', developer: 'Toshiki Hirano' };  // バージョンは更新日（年.月.日）
   const RPI = 100; // ラスターのサンプリング解像度 [行/inch]
 
   const MODES = [['auto', 'Rast/Vect'], ['rast', 'Rast'], ['vect', 'Vect'], ['skip', 'Skip']];
@@ -282,6 +282,15 @@
     await parseCurrent();
   }
 
+  /** 白い塗り・太線は彫刻しないので外す（近い色の黄色に割り当てられて彫刻されるのを防ぐ） */
+  function dropWhite(doc) {
+    const isWhite = (it) => it.type === 'raster' && !it.image && !it.img && it.rgb.every(v => v >= 250);
+    const n = doc.items.filter(isWhite).length;
+    if (!n) return;
+    doc.items = doc.items.filter(it => !isWhite(it));
+    doc.warnings.push(t('warn.white', { n }));
+  }
+
   /** ファイル（{name, ext, buffer}）を読み込んで doc を返す。opts.page = AI のアートボード */
   async function readDoc(f, opts) {
       let doc;
@@ -316,8 +325,9 @@
       } else {
         throw new Error(t('err.ext'));
       }
-      normalizeLayers(doc);
       doc.warnings = doc.warnings || [];
+      dropWhite(doc);
+      normalizeLayers(doc);
       return doc;
   }
 
