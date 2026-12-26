@@ -8,7 +8,7 @@
   const $ = (id) => document.getElementById(id);
   const STORE_KEY = 'uls-estimator-v1';
   // バージョン情報（更新したらここを書き換える）
-  const APP_INFO = { version: '2026.12.23', developer: 'Toshiki Hirano' };  // バージョンは更新日（年.月.日）
+  const APP_INFO = { version: '2026.12.26', developer: 'Toshiki Hirano' };  // バージョンは更新日（年.月.日）
   const RPI = 100; // ラスターのサンプリング解像度 [行/inch]
 
   const MODES = [['auto', 'Rast/Vect'], ['rast', 'Rast'], ['vect', 'Vect'], ['skip', 'Skip']];
@@ -628,6 +628,7 @@
   }
 
   function computeNow() {
+    clearTimeout(timer); timer = null;
     const mp = machineParams();
     const p = pens();
     const doc = state.doc;
@@ -2193,6 +2194,7 @@
   /** EMF を作る。失敗・中止時は null（メッセージは表示済み） */
   async function buildEmf() {
     const msg = $('exportMsg');
+    if (timer) computeNow(); // 変更した直後でも、いまの設定の図形と見積もりで書き出す
     if (!state.doc || !state.split) { msg.textContent = t('exp.needFile'); return null; }
     const mp = machineParams();
     const p = pens();
@@ -2227,7 +2229,11 @@
       if (images) notes.push(t('exp.images', { n: images }));
       if (!raster.length && !vector.length) { msg.textContent = t('exp.nothing'); return null; }
       const base = (state.file.name || 'job').replace(/\.[^.]+$/, '');
-      const bytes = window.LEMF.build({ machine: state.machine, name: base, pens: p, order: ord, raster, vector });
+      // 機種と見積もり時間を埋め込む。EMF は Image Density 5・Vector Performance 標準で書き出すので、
+      // 画面の見積もりがそれ以外の設定の時は、合わない時間を入れない
+      const asShown = (state.job.imageDensity === 5 || !ras.some(r => r.length)) && state.job.vperf === 'standard' && !images;
+      const info = { machine: mshort(), model: mp.model, seconds: asShown && state.lastResult ? state.lastResult.total : NaN, app: APP_INFO.version };
+      const bytes = window.LEMF.build({ machine: state.machine, name: base, info, pens: p, order: ord, raster, vector });
       return { bytes, name: `${base}_${mshort()}.emf`, notes };
     } catch (err) {
       console.error(err);

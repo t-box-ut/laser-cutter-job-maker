@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Help — レーザーカッター加工データ作成</title>
-<link rel="stylesheet" href="css/style.css?v=20261223a">
+<link rel="stylesheet" href="css/style.css?v=20261226a">
 <script>
   // 表示テーマ・言語（アプリから ?lang=ja|en&theme=light|dark|auto で渡す。なければブラウザに保存した設定）
   (function () {
@@ -342,6 +342,7 @@
   <ul>
     <li>見積加工時間は UCP の Estimate に合わせています。実機では開始・終了の処理などで数秒〜十数秒長くなることがあります。「▸ 内訳」で色ごとの時間を表示。</li>
     <li><b>PC に保存</b>：UCP 用 EMF（<code>ファイル名_KODAMA.emf</code> など）を保存。</li>
+    <li>書き出したファイルには、機種（KODAMA / UROCO）と見積加工時間の情報が入ります。加工の内容には影響しません。</li>
     <li><b>T-BOX Drive にアップロード</b>：T-BOX レーザーカッター用の Google Drive フォルダに保存（「名前」はファイル名に付きます）。</li>
     <li>UCP では Viewer のフォルダボタン → インポートで EMF を読み込みます。</li>
   </ul>
@@ -519,6 +520,7 @@
   <ul>
     <li>The estimate is calibrated to the UCP Estimate; actual runs may take a few to a dozen seconds longer. "▸ Breakdown" shows the time per color.</li>
     <li><b>Save to PC</b>: saves the EMF for UCP (e.g. <code>name_KODAMA.emf</code>).</li>
+    <li>The exported file also records the machine (KODAMA / UROCO) and the estimated time. This does not affect the job itself.</li>
     <li><b>Upload to T-BOX Drive</b>: saves it to the T-BOX laser cutter Google Drive folder ("Your name" is added to the file name).</li>
     <li>In UCP, load the EMF with the folder button in the Viewer → Import.</li>
   </ul>

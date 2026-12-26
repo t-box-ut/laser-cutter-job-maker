@@ -137,8 +137,23 @@
   }
 
   /**
+   * 書き出し元の情報（機種・見積もり時間）を 1 行のコメントにする。加工には影響しない（ポータルなどがファイルから読むためのもの）
+   * 例: COMMENT(TBOX:V=1;MACHINE=KODAMA;MODEL=VLS6.75;TIME=754;APP=2026.12.26)
+   * TIME は秒（画面と同じ四捨五入）。分からない時は項目ごと省く。UCP が知っているキー（COMMENT）だけを使い、値は英数字と . _ - に限る
+   */
+  function infoTag(info) {
+    const out = ['V=1'];
+    const add = (k, v) => { const s = String(v == null ? '' : v).replace(/[^A-Za-z0-9._-]/g, ''); if (s) out.push(`${k}=${s}`); };
+    add('MACHINE', info.machine); add('MODEL', info.model);
+    if (Number.isFinite(info.seconds) && info.seconds > 0) add('TIME', Math.max(1, Math.round(info.seconds)));
+    add('APP', info.app);
+    return `COMMENT(TBOX:${out.join(';')})`;
+  }
+
+  /**
    * ジョブファイルを組み立てる
    * job = { machine, name, pens:[{power,speed,ppi}×8],
+   *         info: {machine, model, seconds, app},                // 省略可（infoTag）
    *         raster: [{pen, lines:[{x, y, px:Uint8Array, n}]}],   // x,y,px は 1/16000 inch / 画素
    *         vector: [{pen, polylines:[[[x,y],...], ...]}] }        // 1/16000 inch
    */
@@ -152,6 +167,7 @@
     H('COMMENT(JOBHEADER)');
     H('COMMENT((C) ULS 2023-11-14 XP/Vista/7/8/10/11 V1.10 Q)');
     H('COMMENT(DRIVER COMPILED TIMESTAMP:Nov 14 2023 18:40:00)');
+    if (job.info) H(infoTag(job.info));
     H('EXHAUSTFACTOR(0)');
     H(`MACHINEID(${t.machineId})`);
     H('MAXSPEED(10000)');

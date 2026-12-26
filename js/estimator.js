@@ -28,13 +28,13 @@
   };
   const MACHINES = {
     'VLS6.60': Object.assign({}, COMMON, {
-      label: 'KODAMA（VLS6.75）', short: 'KODAMA', fieldW: 32, fieldH: 18,
+      label: 'KODAMA（VLS6.75）', short: 'KODAMA', model: 'VLS6.75', fieldW: 32, fieldH: 18,
       vecVmax: 9.87,       // 速度 100% のベクター速度 [ips]
       cornerDwell: 0.143,  // 鋭角での停止時間 [s]
       rasterVmax: 49.4,    // 速度 100% のラスター速度 [ips]
     }),
     'VLS2.30': Object.assign({}, COMMON, {
-      label: 'UROCO（VLS2.30）', short: 'UROCO', fieldW: 16, fieldH: 12,
+      label: 'UROCO（VLS2.30）', short: 'UROCO', model: 'VLS2.30', fieldW: 16, fieldH: 12,
       vecVmax: 12.75,
       cornerDwell: 0.223,
       rasterVmax: 47.1,
